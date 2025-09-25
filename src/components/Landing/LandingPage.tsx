@@ -84,11 +84,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             <div className="flex justify-center mb-8">
               <div className="relative group">
                 <div className="absolute -inset-8 bg-gradient-to-r from-zimbabwe-green via-zimbabwe-yellow to-zimbabwe-red rounded-full opacity-20 blur-3xl group-hover:opacity-30 transition-opacity duration-500"></div>
-                <img 
-                  src="/Zim bee.png" 
+                <img src="/Zimbee.png" 
                   alt="Zimbabwe Spelling Bee Logo" 
-                  className="relative h-48 w-auto drop-shadow-2xl transform group-hover:scale-105 transition-transform duration-300"
+                  className="relative h-48 w-auto drop-shadow-2xl transform group-hover:scale-105 transition duration-300" 
                 />
+
               </div>
             </div>
             
