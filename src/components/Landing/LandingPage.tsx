@@ -84,11 +84,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             <div className="flex justify-center mb-8">
               <div className="relative group">
                 <div className="absolute -inset-8 bg-gradient-to-r from-zimbabwe-green via-zimbabwe-yellow to-zimbabwe-red rounded-full opacity-20 blur-3xl group-hover:opacity-30 transition-opacity duration-500"></div>
-                <img src="/Zimbee.png" 
+                <img 
+                  src="/Zim bee.png" 
                   alt="Zimbabwe Spelling Bee Logo" 
-                  className="relative h-48 w-auto drop-shadow-2xl transform group-hover:scale-105 transition duration-300" 
+                  className="relative h-48 w-auto drop-shadow-2xl transform group-hover:scale-105 transition-transform duration-300"
                 />
-
               </div>
             </div>
             
@@ -438,12 +438,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
                   <p>📞 +263 4 123 4567</p>
                   <p>⏰ Response time: Within 24 hours</p>
                 </div>
-                <button
-                  onClick={() => setShowAdvertisingModal(false)}
+                <a
+                  href="tel:+263718032047"
                   className="bg-zimbabwe-green hover:bg-green-700 text-white px-8 py-3 rounded-full font-semibold transition-colors"
                 >
                   Contact Us Now
-                </button>
+                </a>
               </div>
             </div>
           </div>

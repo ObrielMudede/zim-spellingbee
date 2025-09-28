@@ -1,16 +1,32 @@
-import React, { useState } from 'react';
-import { User, Mail, Lock, Eye, EyeOff, UserPlus, LogIn, ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { ChangeEvent, FC } from 'react';
+import {
+  User,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  UserPlus,
+  LogIn,
+  ArrowLeft,
+  CheckCircle,
+  AlertCircle
+} from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
 interface LoginFormProps {
-    onBack: () => void;
-    onToggleMode?: () => void; // optional
-    isRegistering?: boolean;   // optional
-  }
-  
-export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
+  onBack: () => void;
+  onToggleMode?: () => void;    // optional handler passed from parent (App.tsx)
+  isRegistering?: boolean;      // if parent forces register mode
+}
+
+export const LoginForm: FC<LoginFormProps> = ({
+  onBack,
+  onToggleMode,
+  isRegistering = false
+}) => {
   const { login, register } = useAuth();
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(!isRegistering);
   const [currentStep, setCurrentStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -29,6 +45,12 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
 
+  // Keep local isLogin in sync if parent toggles isRegistering
+  useEffect(() => {
+    setIsLogin(!isRegistering);
+    setCurrentStep(1);
+  }, [isRegistering]);
+
   const validateField = (name: string, value: string): string => {
     switch (name) {
       case 'email':
@@ -39,9 +61,10 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
         return value !== formData.password ? 'Passwords do not match' : '';
       case 'name':
         return value.trim().length < 2 ? 'Name must be at least 2 characters long' : '';
-      case 'age':
+      case 'age': {
         const age = parseInt(value);
         return isNaN(age) || age < 5 || age > 18 ? 'Age must be between 5 and 18' : '';
+      }
       case 'school':
         return value.trim().length < 2 ? 'School name is required' : '';
       case 'grade':
@@ -57,15 +80,15 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
     }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-    
+
     // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
     }
-    
+
     // Real-time validation
     const error = validateField(name, value);
     if (error) {
@@ -75,7 +98,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
 
   const validateStep = (step: number): boolean => {
     const newErrors: Record<string, string> = {};
-    
+
     if (step === 1) {
       // Basic information validation
       ['name', 'email', 'password', 'confirmPassword'].forEach(field => {
@@ -91,7 +114,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
         });
       }
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -104,16 +127,16 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (isLogin) {
       if (!formData.email || !formData.password) {
-        setErrors({ 
+        setErrors({
           email: !formData.email ? 'Email is required' : '',
           password: !formData.password ? 'Password is required' : ''
         });
         return;
       }
-      
+
       setIsLoading(true);
       try {
         await login(formData.email, formData.password);
@@ -123,8 +146,9 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
         setIsLoading(false);
       }
     } else {
+      // Registration flow
       if (!validateStep(1) || !validateStep(2)) return;
-      
+
       setIsLoading(true);
       try {
         await register({
@@ -155,9 +179,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
         }`}>
           {currentStep > 1 ? <CheckCircle className="w-5 h-5" /> : '1'}
         </div>
-        <div className={`h-1 w-16 transition-all duration-300 ${
-          currentStep >= 2 ? 'bg-green-600' : 'bg-gray-300'
-        }`} />
+        <div className={`h-1 w-16 transition-all duration-300 ${currentStep >= 2 ? 'bg-green-600' : 'bg-gray-300'}`} />
         <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all duration-300 ${
           currentStep >= 2 ? 'bg-green-600 border-green-600 text-white' : 'border-gray-300 text-gray-400'
         }`}>
@@ -195,7 +217,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
         {/* Form */}
         <div className="p-6">
           {!isLogin && renderProgressIndicator()}
-          
+
           {errors.general && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center text-red-700">
               <AlertCircle className="w-5 h-5 mr-2" />
@@ -541,7 +563,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  className="w-full bg-gradient-to-r from-green-600 to-green-700 text-white py-3 px-4 rounded-lg font-semibold hover:from-green-700 hover:to-green-800 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-200 transform hover:scale-105"
+                  className="w-full bg-gradient-to-r from-green-600 to-green-700 text-white py-3 px-4 rounded-lg font-semibold hover:from-green-700 hover
+                  :to-green-800 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-200 transform hover:scale-105"
                 >
                   Continue to Step 2
                 </button>
@@ -579,7 +602,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
           <div className="mt-6 text-center">
             <button
               onClick={() => {
-                setIsLogin(!isLogin);
+                const next = !isLogin;
+                setIsLogin(next);
                 setCurrentStep(1);
                 setErrors({});
                 setFormData({
@@ -595,6 +619,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
                   parentEmail: '',
                   parentPhone: ''
                 });
+                // notify parent if provided
+                if (onToggleMode) onToggleMode();
               }}
               className="text-green-600 hover:text-green-700 font-medium transition-colors"
             >

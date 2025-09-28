@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { AuthProvider } from './components/AuthProvider';
 import { LandingPage } from './components/Landing/LandingPage';
 import { Header } from './components/Layout/Header';
@@ -13,7 +13,7 @@ import { FeedbackForm } from './components/Feedback/FeedbackForm';
 import { NotificationCenter } from './components/Notifications/NotificationCenter';
 import { AdminDashboard } from './components/Admin/AdminDashboard';
 import { useAuth } from './hooks/useAuth';
-import type { Quiz, QuizResult } from './types';
+import { Quiz, QuizResult } from './types';
 
 function AppContent() {
   const { user } = useAuth();
