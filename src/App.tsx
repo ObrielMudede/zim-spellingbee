@@ -72,37 +72,77 @@ function AppContent() {
   const renderPageContent = () => {
     switch (currentPage) {
       case 'dashboard':
-        return <Dashboard onPageChange={setCurrentPage} />;
-      case 'quizzes':
-        if (quizMode === 'taking' && currentQuiz) {
-          return (
-            <QuizTaker 
-              quiz={currentQuiz}
-              onQuizComplete={handleQuizComplete}
-              onBackToQuizzes={handleBackToQuizzes}
-            />
-          );
-        } else if (quizMode === 'results' && quizResult && currentQuiz) {
-          return (
-            <QuizResults
-              result={quizResult}
-              quiz={currentQuiz}
-              onRetakeQuiz={handleRetakeQuiz}
-              onBackToQuizzes={handleBackToQuizzes}
-            />
-          );
+        // Role-specific dashboards
+        if (user?.role === 'admin') {
+          return <AdminDashboard />;
+        } else if (user?.role === 'parent') {
+          return <Dashboard onPageChange={setCurrentPage} />; // Will be parent dashboard
+        } else if (user?.role === 'teacher') {
+          return <Dashboard onPageChange={setCurrentPage} />; // Will be teacher dashboard
+        } else {
+          return <Dashboard onPageChange={setCurrentPage} />; // Student dashboard
         }
-        return <QuizList onStartQuiz={handleStartQuiz} />;
+      case 'quizzes':
+        // Only students and teachers can access quizzes
+        if (user?.role === 'student') {
+          if (quizMode === 'taking' && currentQuiz) {
+            return (
+              <QuizTaker 
+                quiz={currentQuiz}
+                onQuizComplete={handleQuizComplete}
+                onBackToQuizzes={handleBackToQuizzes}
+              />
+            );
+          } else if (quizMode === 'results' && quizResult && currentQuiz) {
+            return (
+              <QuizResults
+                result={quizResult}
+                quiz={currentQuiz}
+                onRetakeQuiz={handleRetakeQuiz}
+                onBackToQuizzes={handleBackToQuizzes}
+              />
+            );
+          }
+          return <QuizList onStartQuiz={handleStartQuiz} />;
+        } else if (user?.role === 'teacher') {
+          return <div className="p-8 text-center"><h2 className="text-2xl font-bold">Quiz Management - Coming Soon</h2></div>;
+        } else {
+          return <Dashboard onPageChange={setCurrentPage} />;
+        }
       case 'leaderboard':
-        return <Leaderboard />;
+        // Only students can see leaderboard
+        return user?.role === 'student' ? <Leaderboard /> : <Dashboard onPageChange={setCurrentPage} />;
       case 'resources':
-        return <Resources />;
+        // Students and teachers can access resources
+        return (user?.role === 'student' || user?.role === 'teacher') ? <Resources /> : <Dashboard onPageChange={setCurrentPage} />;
+      case 'children':
+        // Parent-specific: View children's progress
+        return user?.role === 'parent' ? <div className="p-8 text-center"><h2 className="text-2xl font-bold">My Children - Coming Soon</h2></div> : <Dashboard onPageChange={setCurrentPage} />;
+      case 'progress':
+        // Parent-specific: Progress reports
+        return user?.role === 'parent' ? <div className="p-8 text-center"><h2 className="text-2xl font-bold">Progress Reports - Coming Soon</h2></div> : <Dashboard onPageChange={setCurrentPage} />;
+      case 'students':
+        // Teacher-specific: Manage students
+        return user?.role === 'teacher' ? <div className="p-8 text-center"><h2 className="text-2xl font-bold">My Students - Coming Soon</h2></div> : <Dashboard onPageChange={setCurrentPage} />;
+      case 'analytics':
+        // Teacher and admin specific
+        return (user?.role === 'teacher' || user?.role === 'admin') ? <div className="p-8 text-center"><h2 className="text-2xl font-bold">Analytics - Coming Soon</h2></div> : <Dashboard onPageChange={setCurrentPage} />;
+      case 'users':
+        // Admin-specific: User management
+        return user?.role === 'admin' ? <div className="p-8 text-center"><h2 className="text-2xl font-bold">User Management - Coming Soon</h2></div> : <Dashboard onPageChange={setCurrentPage} />;
+      case 'schools':
+        // Admin-specific: School management
+        return user?.role === 'admin' ? <div className="p-8 text-center"><h2 className="text-2xl font-bold">School Management - Coming Soon</h2></div> : <Dashboard onPageChange={setCurrentPage} />;
+      case 'system':
+        // Admin-specific: System monitoring
+        return user?.role === 'admin' ? <div className="p-8 text-center"><h2 className="text-2xl font-bold">System Monitor - Coming Soon</h2></div> : <Dashboard onPageChange={setCurrentPage} />;
+      case 'communication':
+        // Parent-specific: Messages with teachers
+        return user?.role === 'parent' ? <div className="p-8 text-center"><h2 className="text-2xl font-bold">Messages - Coming Soon</h2></div> : <Dashboard onPageChange={setCurrentPage} />;
       case 'feedback':
         return <FeedbackForm />;
       case 'notifications':
         return <NotificationCenter />;
-      case 'admin':
-        return user.role === 'admin' ? <AdminDashboard /> : <Dashboard onPageChange={setCurrentPage} />;
       default:
         return <Dashboard onPageChange={setCurrentPage} />;
     }

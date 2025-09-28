@@ -2,7 +2,7 @@ export interface User {
     id: string;
     name: string;
     email: string;
-    role: 'student' | 'parent' | 'admin';
+    role: 'student' | 'parent' | 'teacher' | 'admin';
     password?: string; 
     age?: number;
     parentName?: string;

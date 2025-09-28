@@ -1,32 +1,16 @@
-import { useEffect, useState } from 'react';
-import type { ChangeEvent, FC } from 'react';
-import {
-  User,
-  Mail,
-  Lock,
-  Eye,
-  EyeOff,
-  UserPlus,
-  LogIn,
-  ArrowLeft,
-  CheckCircle,
-  AlertCircle
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { User, Mail, Lock, Eye, EyeOff, UserPlus, LogIn, ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
 interface LoginFormProps {
   onBack: () => void;
-  onToggleMode?: () => void;    // optional handler passed from parent (App.tsx)
-  isRegistering?: boolean;      // if parent forces register mode
+  onToggleMode?: () => void;
+  isRegistering?: boolean;
 }
 
-export const LoginForm: FC<LoginFormProps> = ({
-  onBack,
-  onToggleMode,
-  isRegistering = false
-}) => {
+export const LoginForm: React.FC<LoginFormProps> = ({ onBack }) => {
   const { login, register } = useAuth();
-  const [isLogin, setIsLogin] = useState(!isRegistering);
+  const [isLogin, setIsLogin] = useState(true);
   const [currentStep, setCurrentStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -34,22 +18,34 @@ export const LoginForm: FC<LoginFormProps> = ({
     email: '',
     password: '',
     confirmPassword: '',
-    role: 'student' as 'student' | 'parent' | 'admin',
+    role: 'student' as 'student' | 'parent' | 'teacher' | 'admin',  // ✅ Added teacher
+    // Student fields
     age: '',
     school: '',
     grade: '',
     parentName: '',
     parentEmail: '',
-    parentPhone: ''
+    parentPhone: '',
+    // Parent fields
+    childName: '',
+    childAge: '',
+    childGrade: '',
+    childSchool: '',
+    relationship: '',
+    // Teacher fields
+    teacherSchool: '',
+    subject: '',
+    experience: '',
+    gradeLevels: '',
+    teacherRegNumber: '',
+    // Admin fields
+    adminCode: '',
+    department: '',
+    position: ''
   });
+  
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
-
-  // Keep local isLogin in sync if parent toggles isRegistering
-  useEffect(() => {
-    setIsLogin(!isRegistering);
-    setCurrentStep(1);
-  }, [isRegistering]);
 
   const validateField = (name: string, value: string): string => {
     switch (name) {
@@ -61,10 +57,9 @@ export const LoginForm: FC<LoginFormProps> = ({
         return value !== formData.password ? 'Passwords do not match' : '';
       case 'name':
         return value.trim().length < 2 ? 'Name must be at least 2 characters long' : '';
-      case 'age': {
+      case 'age':
         const age = parseInt(value);
         return isNaN(age) || age < 5 || age > 18 ? 'Age must be between 5 and 18' : '';
-      }
       case 'school':
         return value.trim().length < 2 ? 'School name is required' : '';
       case 'grade':
@@ -75,20 +70,50 @@ export const LoginForm: FC<LoginFormProps> = ({
         return formData.role === 'student' && !/\S+@\S+\.\S+/.test(value) ? 'Valid parent email is required' : '';
       case 'parentPhone':
         return formData.role === 'student' && !/^\+?[\d\s-()]{10,}$/.test(value) ? 'Valid phone number is required' : '';
+      // Parent validations
+      case 'childName':
+        return formData.role === 'parent' && value.trim().length < 2 ? 'Child name is required' : '';
+      case 'childAge':
+        const childAge = parseInt(value);
+        return formData.role === 'parent' && (isNaN(childAge) || childAge < 5 || childAge > 18) ? 'Child age must be between 5 and 18' : '';
+      case 'childGrade':
+        return formData.role === 'parent' && value.trim().length === 0 ? 'Child grade is required' : '';
+      case 'childSchool':
+        return formData.role === 'parent' && value.trim().length < 2 ? 'Child school name is required' : '';
+      case 'relationship':
+        return formData.role === 'parent' && value.trim().length === 0 ? 'Relationship is required' : '';
+      // Teacher validations
+      case 'teacherSchool':
+        return formData.role === 'teacher' && value.trim().length < 2 ? 'School name is required' : '';
+      case 'subject':
+        return formData.role === 'teacher' && value.trim().length === 0 ? 'Subject is required' : '';
+      case 'experience':
+        return formData.role === 'teacher' && value.trim().length === 0 ? 'Experience is required' : '';
+      case 'gradeLevels':
+        return formData.role === 'teacher' && value.trim().length === 0 ? 'Grade levels are required' : '';
+      case 'teacherRegNumber':
+        return formData.role === 'teacher' && value.trim().length < 3 ? 'Valid registration number is required' : '';
+      // Admin validations
+      case 'adminCode':
+        return formData.role === 'admin' && value.trim().length < 6 ? 'Valid admin code is required' : '';
+      case 'department':
+        return formData.role === 'admin' && value.trim().length === 0 ? 'Department is required' : '';
+      case 'position':
+        return formData.role === 'admin' && value.trim().length < 2 ? 'Position is required' : '';
       default:
         return '';
     }
   };
 
-  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-
+    
     // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
     }
-
+    
     // Real-time validation
     const error = validateField(name, value);
     if (error) {
@@ -98,7 +123,7 @@ export const LoginForm: FC<LoginFormProps> = ({
 
   const validateStep = (step: number): boolean => {
     const newErrors: Record<string, string> = {};
-
+    
     if (step === 1) {
       // Basic information validation
       ['name', 'email', 'password', 'confirmPassword'].forEach(field => {
@@ -112,9 +137,24 @@ export const LoginForm: FC<LoginFormProps> = ({
           const error = validateField(field, formData[field as keyof typeof formData] as string);
           if (error) newErrors[field] = error;
         });
+      } else if (formData.role === 'parent') {
+        ['childName', 'childAge', 'childGrade', 'childSchool', 'relationship'].forEach(field => {
+          const error = validateField(field, formData[field as keyof typeof formData] as string);
+          if (error) newErrors[field] = error;
+        });
+      } else if (formData.role === 'teacher') {
+        ['teacherSchool', 'subject', 'experience', 'gradeLevels', 'teacherRegNumber'].forEach(field => {
+          const error = validateField(field, formData[field as keyof typeof formData] as string);
+          if (error) newErrors[field] = error;
+        });
+      } else if (formData.role === 'admin') {
+        ['adminCode', 'department', 'position'].forEach(field => {
+          const error = validateField(field, formData[field as keyof typeof formData] as string);
+          if (error) newErrors[field] = error;
+        });
       }
     }
-
+    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -127,16 +167,16 @@ export const LoginForm: FC<LoginFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
+    
     if (isLogin) {
       if (!formData.email || !formData.password) {
-        setErrors({
+        setErrors({ 
           email: !formData.email ? 'Email is required' : '',
           password: !formData.password ? 'Password is required' : ''
         });
         return;
       }
-
+      
       setIsLoading(true);
       try {
         await login(formData.email, formData.password);
@@ -146,9 +186,8 @@ export const LoginForm: FC<LoginFormProps> = ({
         setIsLoading(false);
       }
     } else {
-      // Registration flow
       if (!validateStep(1) || !validateStep(2)) return;
-
+      
       setIsLoading(true);
       try {
         await register({
@@ -179,7 +218,9 @@ export const LoginForm: FC<LoginFormProps> = ({
         }`}>
           {currentStep > 1 ? <CheckCircle className="w-5 h-5" /> : '1'}
         </div>
-        <div className={`h-1 w-16 transition-all duration-300 ${currentStep >= 2 ? 'bg-green-600' : 'bg-gray-300'}`} />
+        <div className={`h-1 w-16 transition-all duration-300 ${
+          currentStep >= 2 ? 'bg-green-600' : 'bg-gray-300'
+        }`} />
         <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all duration-300 ${
           currentStep >= 2 ? 'bg-green-600 border-green-600 text-white' : 'border-gray-300 text-gray-400'
         }`}>
@@ -217,7 +258,7 @@ export const LoginForm: FC<LoginFormProps> = ({
         {/* Form */}
         <div className="p-6">
           {!isLogin && renderProgressIndicator()}
-
+          
           {errors.general && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-center text-red-700">
               <AlertCircle className="w-5 h-5 mr-2" />
@@ -402,16 +443,56 @@ export const LoginForm: FC<LoginFormProps> = ({
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         I am a...
                       </label>
-                      <select
-                        name="role"
-                        value={formData.role}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
-                      >
-                        <option value="student">Student</option>
-                        <option value="parent">Parent</option>
-                        <option value="admin">Administrator</option>
-                      </select>
+                      <div className="grid grid-cols-2 gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setFormData(prev => ({ ...prev, role: 'student' }))}
+                          className={`p-3 rounded-lg border-2 flex items-center gap-2 transition-all ${
+                            formData.role === 'student' 
+                              ? 'border-green-500 bg-green-50 text-green-700' 
+                              : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                        >
+                          <span className="text-lg">🎓</span>
+                          <span className="font-medium">Student</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormData(prev => ({ ...prev, role: 'parent' }))}
+                          className={`p-3 rounded-lg border-2 flex items-center gap-2 transition-all ${
+                            formData.role === 'parent' 
+                              ? 'border-yellow-500 bg-yellow-50 text-yellow-700' 
+                              : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                        >
+                          <span className="text-lg">👨‍👩‍👧‍👦</span>
+                          <span className="font-medium">Parent</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormData(prev => ({ ...prev, role: 'teacher' }))}
+                          className={`p-3 rounded-lg border-2 flex items-center gap-2 transition-all ${
+                            formData.role === 'teacher' 
+                              ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                              : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                        >
+                          <span className="text-lg">🏫</span>
+                          <span className="font-medium">Teacher</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormData(prev => ({ ...prev, role: 'admin' }))}
+                          className={`p-3 rounded-lg border-2 flex items-center gap-2 transition-all ${
+                            formData.role === 'admin' 
+                              ? 'border-red-500 bg-red-50 text-red-700' 
+                              : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                        >
+                          <span className="text-lg">🛡️</span>
+                          <span className="font-medium">Administrator</span>
+                        </button>
+                      </div>
                     </div>
                   </>
                 )}
@@ -554,6 +635,344 @@ export const LoginForm: FC<LoginFormProps> = ({
                     </div>
                   </>
                 )}
+
+                {currentStep === 2 && formData.role === 'parent' && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Child's Full Name
+                      </label>
+                      <input
+                        type="text"
+                        name="childName"
+                        value={formData.childName}
+                        onChange={handleInputChange}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-all ${
+                          errors.childName ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                        }`}
+                        placeholder="Enter your child's full name"
+                      />
+                      {errors.childName && (
+                        <p className="mt-1 text-sm text-red-600 flex items-center">
+                          <AlertCircle className="w-4 h-4 mr-1" />
+                          {errors.childName}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Child's Age
+                        </label>
+                        <input
+                          type="number"
+                          name="childAge"
+                          value={formData.childAge}
+                          onChange={handleInputChange}
+                          min="5"
+                          max="18"
+                          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-all ${
+                            errors.childAge ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                          }`}
+                          placeholder="Age"
+                        />
+                        {errors.childAge && (
+                          <p className="mt-1 text-sm text-red-600 flex items-center">
+                            <AlertCircle className="w-4 h-4 mr-1" />
+                            {errors.childAge}
+                          </p>
+                        )}
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Child's Grade
+                        </label>
+                        <select
+                          name="childGrade"
+                          value={formData.childGrade}
+                          onChange={handleInputChange}
+                          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-all ${
+                            errors.childGrade ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                          }`}
+                        >
+                          <option value="">Select grade</option>
+                          <option value="Grade 1">Grade 1</option>
+                          <option value="Grade 2">Grade 2</option>
+                          <option value="Grade 3">Grade 3</option>
+                          <option value="Grade 4">Grade 4</option>
+                          <option value="Grade 5">Grade 5</option>
+                          <option value="Grade 6">Grade 6</option>
+                          <option value="Grade 7">Grade 7</option>
+                          <option value="Form 1">Form 1</option>
+                          <option value="Form 2">Form 2</option>
+                          <option value="Form 3">Form 3</option>
+                          <option value="Form 4">Form 4</option>
+                          <option value="Form 5">Form 5</option>
+                          <option value="Form 6">Form 6</option>
+                        </select>
+                        {errors.childGrade && (
+                          <p className="mt-1 text-sm text-red-600 flex items-center">
+                            <AlertCircle className="w-4 h-4 mr-1" />
+                            {errors.childGrade}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Child's School Name
+                      </label>
+                      <input
+                        type="text"
+                        name="childSchool"
+                        value={formData.childSchool}
+                        onChange={handleInputChange}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-all ${
+                          errors.childSchool ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                        }`}
+                        placeholder="Enter child's school name"
+                      />
+                      {errors.childSchool && (
+                        <p className="mt-1 text-sm text-red-600 flex items-center">
+                          <AlertCircle className="w-4 h-4 mr-1" />
+                          {errors.childSchool}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Relationship to Child
+                      </label>
+                      <select
+                        name="relationship"
+                        value={formData.relationship}
+                        onChange={handleInputChange}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition-all ${
+                          errors.relationship ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                        }`}
+                      >
+                        <option value="">Select relationship</option>
+                        <option value="Mother">Mother</option>
+                        <option value="Father">Father</option>
+                        <option value="Guardian">Guardian</option>
+                        <option value="Grandparent">Grandparent</option>
+                        <option value="Other">Other</option>
+                      </select>
+                      {errors.relationship && (
+                        <p className="mt-1 text-sm text-red-600 flex items-center">
+                          <AlertCircle className="w-4 h-4 mr-1" />
+                          {errors.relationship}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {currentStep === 2 && formData.role === 'teacher' && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        School Name
+                      </label>
+                      <input
+                        type="text"
+                        name="teacherSchool"
+                        value={formData.teacherSchool}
+                        onChange={handleInputChange}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
+                          errors.teacherSchool ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                        }`}
+                        placeholder="Enter your school name"
+                      />
+                      {errors.teacherSchool && (
+                        <p className="mt-1 text-sm text-red-600 flex items-center">
+                          <AlertCircle className="w-4 h-4 mr-1" />
+                          {errors.teacherSchool}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Subject/Department
+                        </label>
+                        <select
+                          name="subject"
+                          value={formData.subject}
+                          onChange={handleInputChange}
+                          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
+                            errors.subject ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                          }`}
+                        >
+                          <option value="">Select subject</option>
+                          <option value="English">English</option>
+                          <option value="Mathematics">Mathematics</option>
+                          <option value="Science">Science</option>
+                          <option value="Social Studies">Social Studies</option>
+                          <option value="Languages">Languages</option>
+                          <option value="Arts">Arts</option>
+                          <option value="Physical Education">Physical Education</option>
+                          <option value="Other">Other</option>
+                        </select>
+                        {errors.subject && (
+                          <p className="mt-1 text-sm text-red-600 flex items-center">
+                            <AlertCircle className="w-4 h-4 mr-1" />
+                            {errors.subject}
+                          </p>
+                        )}
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Years of Experience
+                        </label>
+                        <select
+                          name="experience"
+                          value={formData.experience}
+                          onChange={handleInputChange}
+                          className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
+                            errors.experience ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                          }`}
+                        >
+                          <option value="">Select experience</option>
+                          <option value="0-2 years">0-2 years</option>
+                          <option value="3-5 years">3-5 years</option>
+                          <option value="6-10 years">6-10 years</option>
+                          <option value="11-15 years">11-15 years</option>
+                          <option value="16+ years">16+ years</option>
+                        </select>
+                        {errors.experience && (
+                          <p className="mt-1 text-sm text-red-600 flex items-center">
+                            <AlertCircle className="w-4 h-4 mr-1" />
+                            {errors.experience}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Grade/Form Levels You Teach
+                      </label>
+                      <input
+                        type="text"
+                        name="gradeLevels"
+                        value={formData.gradeLevels}
+                        onChange={handleInputChange}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
+                          errors.gradeLevels ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                        }`}
+                        placeholder="e.g., Grade 1-3, Form 1-2"
+                      />
+                      {errors.gradeLevels && (
+                        <p className="mt-1 text-sm text-red-600 flex items-center">
+                          <AlertCircle className="w-4 h-4 mr-1" />
+                          {errors.gradeLevels}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Teacher Registration Number
+                      </label>
+                      <input
+                        type="text"
+                        name="teacherRegNumber"
+                        value={formData.teacherRegNumber}
+                        onChange={handleInputChange}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
+                          errors.teacherRegNumber ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                        }`}
+                        placeholder="Enter your teacher registration number"
+                      />
+                      {errors.teacherRegNumber && (
+                        <p className="mt-1 text-sm text-red-600 flex items-center">
+                          <AlertCircle className="w-4 h-4 mr-1" />
+                          {errors.teacherRegNumber}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {currentStep === 2 && formData.role === 'admin' && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Administrator Access Code
+                      </label>
+                      <input
+                        type="password"
+                        name="adminCode"
+                        value={formData.adminCode}
+                        onChange={handleInputChange}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all ${
+                          errors.adminCode ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                        }`}
+                        placeholder="Enter administrator access code"
+                      />
+                      {errors.adminCode && (
+                        <p className="mt-1 text-sm text-red-600 flex items-center">
+                          <AlertCircle className="w-4 h-4 mr-1" />
+                          {errors.adminCode}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Department/Organization
+                      </label>
+                      <select
+                        name="department"
+                        value={formData.department}
+                        onChange={handleInputChange}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all ${
+                          errors.department ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                        }`}
+                      >
+                        <option value="">Select department</option>
+                        <option value="Ministry of Education">Ministry of Education</option>
+                        <option value="School Administration">School Administration</option>
+                        <option value="System Administration">System Administration</option>
+                        <option value="Content Management">Content Management</option>
+                        <option value="Technical Support">Technical Support</option>
+                      </select>
+                      {errors.department && (
+                        <p className="mt-1 text-sm text-red-600 flex items-center">
+                          <AlertCircle className="w-4 h-4 mr-1" />
+                          {errors.department}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Official Position/Title
+                      </label>
+                      <input
+                        type="text"
+                        name="position"
+                        value={formData.position}
+                        onChange={handleInputChange}
+                        className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all ${
+                          errors.position ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                        }`}
+                        placeholder="e.g., Education Officer, Principal, System Admin"
+                      />
+                      {errors.position && (
+                        <p className="mt-1 text-sm text-red-600 flex items-center">
+                          <AlertCircle className="w-4 h-4 mr-1" />
+                          {errors.position}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
               </>
             )}
 
@@ -563,8 +982,7 @@ export const LoginForm: FC<LoginFormProps> = ({
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  className="w-full bg-gradient-to-r from-green-600 to-green-700 text-white py-3 px-4 rounded-lg font-semibold hover:from-green-700 hover
-                  :to-green-800 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-200 transform hover:scale-105"
+                  className="w-full bg-gradient-to-r from-green-600 to-green-700 text-white py-3 px-4 rounded-lg font-semibold hover:from-green-700 hover:to-green-800 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-200 transform hover:scale-105"
                 >
                   Continue to Step 2
                 </button>
@@ -602,8 +1020,7 @@ export const LoginForm: FC<LoginFormProps> = ({
           <div className="mt-6 text-center">
             <button
               onClick={() => {
-                const next = !isLogin;
-                setIsLogin(next);
+                setIsLogin(!isLogin);
                 setCurrentStep(1);
                 setErrors({});
                 setFormData({
@@ -612,15 +1029,30 @@ export const LoginForm: FC<LoginFormProps> = ({
                   password: '',
                   confirmPassword: '',
                   role: 'student',
+                  // Student fields
                   age: '',
                   school: '',
                   grade: '',
                   parentName: '',
                   parentEmail: '',
-                  parentPhone: ''
+                  parentPhone: '',
+                  // Parent fields
+                  childName: '',
+                  childAge: '',
+                  childGrade: '',
+                  childSchool: '',
+                  relationship: '',
+                  // Teacher fields
+                  teacherSchool: '',
+                  subject: '',
+                  experience: '',
+                  gradeLevels: '',
+                  teacherRegNumber: '',
+                  // Admin fields
+                  adminCode: '',
+                  department: '',
+                  position: ''
                 });
-                // notify parent if provided
-                if (onToggleMode) onToggleMode();
               }}
               className="text-green-600 hover:text-green-700 font-medium transition-colors"
             >

@@ -11,15 +11,60 @@ export const Header: React.FC<HeaderProps> = ({ currentPage, onPageChange }) => 
   const { user, logout } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const navigation = [
-    { id: 'dashboard', label: 'Dashboard', icon: Trophy },
-    { id: 'quizzes', label: 'Quizzes', icon: BookOpen },
-    { id: 'leaderboard', label: 'Leaderboard', icon: Users },
-    { id: 'resources', label: 'Resources', icon: BookOpen },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
-    { id: 'feedback', label: 'Feedback', icon: MessageSquare },
-    ...(user?.role === 'admin' ? [{ id: 'admin', label: 'Admin', icon: Settings }] : [])
-  ];
+  // Role-specific navigation
+  const getNavigation = () => {
+    const baseNavigation = [
+      { id: 'dashboard', label: 'Dashboard', icon: Trophy }
+    ];
+
+    switch (user?.role) {
+      case 'student':
+        return [
+          ...baseNavigation,
+          { id: 'quizzes', label: 'Quizzes', icon: BookOpen },
+          { id: 'leaderboard', label: 'Leaderboard', icon: Users },
+          { id: 'resources', label: 'Resources', icon: BookOpen },
+          { id: 'notifications', label: 'Notifications', icon: Bell },
+          { id: 'feedback', label: 'Feedback', icon: MessageSquare }
+        ];
+      
+      case 'parent':
+        return [
+          ...baseNavigation,
+          { id: 'children', label: 'My Children', icon: Users },
+          { id: 'progress', label: 'Progress Reports', icon: Trophy },
+          { id: 'notifications', label: 'Notifications', icon: Bell },
+          { id: 'communication', label: 'Messages', icon: MessageSquare },
+          { id: 'feedback', label: 'Feedback', icon: MessageSquare }
+        ];
+      
+      case 'teacher':
+        return [
+          ...baseNavigation,
+          { id: 'students', label: 'My Students', icon: Users },
+          { id: 'quizzes', label: 'Manage Quizzes', icon: BookOpen },
+          { id: 'analytics', label: 'Class Analytics', icon: Trophy },
+          { id: 'resources', label: 'Teaching Resources', icon: BookOpen },
+          { id: 'notifications', label: 'Notifications', icon: Bell },
+          { id: 'feedback', label: 'Feedback', icon: MessageSquare }
+        ];
+      
+      case 'admin':
+        return [
+          ...baseNavigation,
+          { id: 'users', label: 'User Management', icon: Users },
+          { id: 'schools', label: 'School Management', icon: Settings },
+          { id: 'system', label: 'System Monitor', icon: Trophy },
+          { id: 'analytics', label: 'Platform Analytics', icon: BookOpen },
+          { id: 'notifications', label: 'System Alerts', icon: Bell }
+        ];
+      
+      default:
+        return baseNavigation;
+    }
+  };
+
+  const navigation = getNavigation();
 
   const handleLogout = () => {
     logout();
